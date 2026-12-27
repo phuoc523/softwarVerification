@@ -18,8 +18,9 @@ Khởi động ít nhất `order-db`, `reporting-db`, `order-service` và
 `reporting-service` từ compose chính trước. Sau đó:
 
 ```powershell
-Copy-Item infra/nifi/.env.example infra/nifi/.env
-# Đổi NIFI_PASSWORD trong infra/nifi/.env trước lần chạy đầu tiên.
+if (-not (Test-Path infra/nifi/.env)) { Copy-Item infra/nifi/.env.example infra/nifi/.env }
+# Giữ NIFI_USERNAME/NIFI_PASSWORD và SINGLE_USER_CREDENTIALS_USERNAME/PASSWORD
+# giống thông tin đăng nhập NiFi cũ.
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File infra/nifi/start.ps1
 ```
 
@@ -32,6 +33,17 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File infra/nifi/start.ps1
 - `Load-Transaction-Data`: ghi `UPSERT` vào `transactions`, khóa cập nhật
   `reference`;
 - `Save-ETL-Errors`: lưu FlowFile lỗi trong NiFi state volume.
+
+Để chạy chung stack backend, Monitoring và container NiFi dùng dữ liệu hiện có
+trong các volume `scentstation-local_nifi-*`, tạo `infra/nifi/.env` như trên rồi
+chạy:
+
+```powershell
+docker compose up -d --build
+```
+
+Không chạy lệnh này đồng thời với `start.ps1`: hai cách khởi chạy dùng các bộ
+volume khác nhau và cùng chiếm cổng `8443`.
 
 Muốn chạy provision riêng hoặc đổi lịch:
 

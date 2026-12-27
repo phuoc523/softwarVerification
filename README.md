@@ -7,11 +7,16 @@ Each business service has a separate MySQL database and communicates with other 
 
 ```powershell
 Copy-Item .env.example .env
-# Replace JWT_SECRET, INTERNAL_SERVICE_KEY and REPORTING_SYNC_API_KEY in .env.
+Copy-Item infra/nifi/.env.example infra/nifi/.env
+# Set the secrets and Grafana password in .env; keep NiFi credentials in infra/nifi/.env
+# equal to the credentials of the existing NiFi instance.
 docker compose up -d --build
-pwsh -File infra/demo-data/seed-demo.ps1
 pwsh -File scripts/Test-ReportingIntegration.ps1
 ```
+
+For a new local Identity database, set `PLATFORM_BOOTSTRAP_USERNAME`,
+`PLATFORM_BOOTSTRAP_PASSWORD` (at least 16 characters), and
+`PLATFORM_BOOTSTRAP_EMAIL` in `.env` to create the platform administrator.
 
 The Gateway is available at `http://localhost:8080`. See the
 [Reporting Service guide](services/reporting-service/README.md#local-integration)
@@ -92,10 +97,10 @@ Frontend applications must call backend capabilities through the API Gateway.
 
 - Redis is an infrastructure component, not a business service.
 - Kafka and Redis are shared infrastructure components, not business services.
-- The local Compose stack includes seven MySQL databases, Redis, Kafka, the API Gateway and seven business services.
+- The default local Compose stack includes seven MySQL databases, Redis, Kafka, Monitoring, NiFi, the API Gateway and seven business services.
 - Firebase credentials remain local and must never be committed.
 - Monitoring instructions are in [docs/monitoring.md](docs/monitoring.md).
-- NiFi runs with `infra/nifi/start.ps1`; credentials stay in the ignored `infra/nifi/.env` and `verify.ps1` checks its driver/network wiring.
+- NiFi and Monitoring start with `docker compose up -d --build`; credentials stay in the ignored `infra/nifi/.env`. The separate `infra/nifi/start.ps1` workflow remains available for provisioning.
 
 ## Not Implemented Yet
 

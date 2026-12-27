@@ -163,10 +163,6 @@ public class OrderService {
         return orderMapper.toResponse(orderRepository.save(order), null);
     }
 
-    public boolean isLegacyBottleOrder(Long id) {
-        return findOrderById(id).getOrderType() == OrderType.BOTTLE;
-    }
-
     private void requireTrialOrder(CreateOrderRequest request) {
         if (request.normalizedOrderType() != OrderType.TRIAL) {
             throw new org.springframework.web.server.ResponseStatusException(

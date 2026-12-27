@@ -2,10 +2,13 @@ package com.scentstation.operation.maintenance.integration;
 
 import com.scentstation.operation.maintenance.entity.MaintenanceRepairLog;
 import com.scentstation.operation.maintenance.entity.MaintenanceTicket;
+import com.scentstation.operation.maintenance.entity.PostMaintenanceTest;
 import com.scentstation.operation.maintenance.enums.MaintenancePriority;
 import com.scentstation.operation.maintenance.enums.MaintenanceStatus;
+import com.scentstation.operation.maintenance.enums.PostMaintenanceTestStatus;
 import com.scentstation.operation.maintenance.repository.MaintenanceRepairLogRepository;
 import com.scentstation.operation.maintenance.repository.MaintenanceTicketRepository;
+import com.scentstation.operation.maintenance.repository.PostMaintenanceTestRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,6 +36,9 @@ class MaintenanceRepairLogIntegrationTest {
     private MaintenanceTicketRepository maintenanceTicketRepository;
 
     @Autowired
+    private PostMaintenanceTestRepository postMaintenanceTestRepository;
+
+    @Autowired
     private MaintenanceRepairLogRepository maintenanceRepairLogRepository;
 
     private MaintenanceTicket ticket;
@@ -40,6 +46,7 @@ class MaintenanceRepairLogIntegrationTest {
     @BeforeEach
     void setUp() {
         maintenanceRepairLogRepository.deleteAll();
+        postMaintenanceTestRepository.deleteAll();
         maintenanceTicketRepository.deleteAll();
 
         ticket = maintenanceTicketRepository.save(
@@ -53,6 +60,16 @@ class MaintenanceRepairLogIntegrationTest {
                         .status(MaintenanceStatus.IN_PROGRESS)
                         .reportedByActorId(100L)
                         .assignedToActorId(200L)
+                        .build()
+        );
+
+        postMaintenanceTestRepository.saveAndFlush(
+                PostMaintenanceTest.builder()
+                        .tenantId(1L)
+                        .ticketId(ticket.getId())
+                        .machineId(100L)
+                        .requestedByActorId(200L)
+                        .status(PostMaintenanceTestStatus.PASSED)
                         .build()
         );
     }

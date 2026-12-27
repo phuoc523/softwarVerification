@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -99,12 +100,51 @@ class SlotAvailabilityIntegrationTest extends MachineServiceIntegrationTestBase 
     }
 
     @Test
-    void rejectsSprayDurationAboveFiveSecondsWithFieldSpecificError() {
+    void acceptsMaximumSprayDurationOfTwoMinutes() {
         Long machineId = createMachine("1");
 
         ResponseEntity<Map<String, Object>> response = postJson(
             "/api/machines/" + machineId + "/slots",
-            slotRequest(1, "A1", null, null, true, 5001)
+            slotRequest(1, "A1", null, null, true, 120000)
+        );
+
+        assertEquals(HttpStatus.CREATED, response.getStatusCode());
+        assertEquals(120000,
+            ((Number) requireBody(response).get("calibratedSprayDurationMs")).intValue());
+    }
+
+    @Test
+    void rejectsSprayDurationAboveTwoMinutesWithFieldSpecificError() {
+        Long machineId = createMachine("1");
+
+        ResponseEntity<Map<String, Object>> response = postJson(
+            "/api/machines/" + machineId + "/slots",
+            slotRequest(1, "A1", null, null, true, 120001)
+        );
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        assertEquals(true, requireBody(response).get("detail").toString()
+            .contains("calibratedSprayDurationMs"));
+    }
+
+    @Test
+    void rejectsSprayDurationAboveTwoMinutesWhenUpdatingSlot() {
+        Long machineId = createMachine("1");
+        ResponseEntity<Map<String, Object>> createdSlot = postJson(
+            "/api/machines/" + machineId + "/slots",
+            slotRequest(1, "A1", null, null, true, 1000)
+        );
+        Long slotId = ((Number) requireBody(createdSlot).get("id")).longValue();
+        Map<String, Object> updateRequest = new LinkedHashMap<>();
+        updateRequest.put("enabled", true);
+        updateRequest.put("stockThreshold", 2);
+        updateRequest.put("calibratedSprayDurationMs", 120001);
+        updateRequest.put("doseMl", 0.5);
+        updateRequest.put("price", "12.50");
+
+        ResponseEntity<Map<String, Object>> response = putJson(
+            "/api/machines/" + machineId + "/slots/" + slotId,
+            updateRequest
         );
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());

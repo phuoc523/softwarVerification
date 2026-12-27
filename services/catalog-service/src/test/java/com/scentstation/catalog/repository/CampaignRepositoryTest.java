@@ -1,6 +1,7 @@
 package com.scentstation.catalog.repository;
 
 import com.scentstation.catalog.entity.Campaign;
+import com.scentstation.catalog.entity.Product;
 import com.scentstation.catalog.enums.DiscountType;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,14 +19,23 @@ class CampaignRepositoryTest {
     @Autowired
     private CampaignRepository campaignRepository;
 
+    @Autowired
+    private ProductRepository productRepository;
+
     @Test
     void shouldReturnOnlyCurrentlyActiveCampaigns() {
         LocalDateTime now = LocalDateTime.now();
+        Product product = productRepository.saveAndFlush(Product.builder()
+                .tenantId(1L)
+                .name("Campaign test product")
+                .defaultPrice(new BigDecimal("100.00"))
+                .available(true)
+                .build());
 
         Campaign activeCampaign =
                 Campaign.builder()
                         .tenantId(1L)
-                        .productId(10L)
+                        .productId(product.getId())
                         .name("Active")
                         .discountType(
                                 DiscountType.PERCENTAGE
@@ -45,7 +55,7 @@ class CampaignRepositoryTest {
         Campaign expiredCampaign =
                 Campaign.builder()
                         .tenantId(1L)
-                        .productId(10L)
+                        .productId(product.getId())
                         .name("Expired")
                         .discountType(
                                 DiscountType.PERCENTAGE
@@ -65,7 +75,7 @@ class CampaignRepositoryTest {
         Campaign disabledCampaign =
                 Campaign.builder()
                         .tenantId(1L)
-                        .productId(10L)
+                        .productId(product.getId())
                         .name("Disabled")
                         .discountType(
                                 DiscountType.PERCENTAGE
@@ -90,7 +100,7 @@ class CampaignRepositoryTest {
                 campaignRepository
                         .findAllByTenantIdAndProductIdAndActiveTrueAndStartAtLessThanEqualAndEndAtGreaterThanEqual(
                                 1L,
-                                10L,
+                                product.getId(),
                                 now,
                                 now
                         );

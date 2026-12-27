@@ -74,7 +74,7 @@ class RolePermissionsTest {
         assertEquals(Set.of(Role.values()), RolePermissions.matrix().keySet());
         assertEquals(20, RolePermissions.matrix().get(Role.PLATFORM_SUPER_ADMIN).size());
         assertEquals(20, RolePermissions.matrix().get(Role.BRAND_ADMIN).size());
-        assertEquals(15, RolePermissions.matrix().get(Role.OPERATIONS_MANAGER).size());
+        assertEquals(16, RolePermissions.matrix().get(Role.OPERATIONS_MANAGER).size());
         assertEquals(7, RolePermissions.matrix().get(Role.TECHNICIAN).size());
         assertEquals(7, RolePermissions.matrix().get(Role.INVENTORY_STAFF).size());
         assertEquals(2, RolePermissions.matrix().get(Role.CUSTOMER).size());

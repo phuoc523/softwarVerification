@@ -743,7 +743,6 @@ const titles: Record<Page, [string, string]> = {
 
 const valueLabels: Record<string, string> = {
   TRIAL: "Trải nghiệm xịt thử",
-  BOTTLE: "Đơn chai cũ (ngừng hỗ trợ)",
   ACTIVE: "Đang hoạt động",
   SUSPENDED: "Tạm ngưng",
   ONLINE: "Trực tuyến",

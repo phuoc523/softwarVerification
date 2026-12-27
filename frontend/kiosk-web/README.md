@@ -9,7 +9,6 @@ Từ thư mục gốc repository:
 
 ```powershell
 docker compose up -d
-powershell -ExecutionPolicy Bypass -File .\infra\demo-data\seed-demo.ps1
 cd frontend\kiosk-web
 npm.cmd install
 npm.cmd run dev
@@ -18,12 +17,8 @@ npm.cmd run dev
 Mở `http://127.0.0.1:7515`. Vite proxy `/api` đến Gateway tại
 `http://127.0.0.1:8080`.
 
-Tài khoản local cho máy `9101`:
-
-- Tên đăng nhập: `kiosk.customer`
-- Mật khẩu: `Demo@2026!`
-
-Không dùng tài khoản hoặc mật khẩu demo trong staging/production.
+Đăng nhập bằng tài khoản được quản trị viên cấp; repository không tạo tài khoản
+hoặc dữ liệu nghiệp vụ mẫu.
 
 ## Cấu hình
 
