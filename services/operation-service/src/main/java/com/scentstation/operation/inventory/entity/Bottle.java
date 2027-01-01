@@ -9,6 +9,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import com.scentstation.operation.inventory.enums.BottleStatus;
+import org.hibernate.annotations.Check;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -20,9 +21,15 @@ import java.time.LocalDateTime;
                 @UniqueConstraint(
                         name = "uk_bottle_tenant_code",
                         columnNames = {"tenant_id", "bottle_code"}
+                ),
+                @UniqueConstraint(
+                        name = "uk_bottle_id_tenant",
+                        columnNames = {"id", "tenant_id"}
                 )
         }
 )
+@Check(name = "chk_bottle_quantities_non_negative",
+        constraints = "initial_quantity >= 0 AND current_quantity >= 0")
 @Getter
 @Setter
 @Builder
@@ -45,12 +52,12 @@ public class Bottle {
 
     @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(
-            name = "batch_id",
-            insertable = false,
-            updatable = false,
-            foreignKey = @ForeignKey(name = "fk_bottles_batch")
-    )
+    @JoinColumns(value = {
+            @JoinColumn(name = "tenant_id", referencedColumnName = "tenant_id",
+                    insertable = false, updatable = false),
+            @JoinColumn(name = "batch_id", referencedColumnName = "id",
+                    insertable = false, updatable = false)
+    }, foreignKey = @ForeignKey(name = "fk_bottles_tenant_batch"))
     private InventoryBatch batch;
 
     @Column(name = "bottle_code", nullable = false, length = 100)

@@ -1,0 +1,475 @@
+{
+  "info": {
+    "name": "ScentStation Notification Service",
+    "description": "Notification inbox, read state, device-token lifecycle, and internal machine/Alertmanager webhook endpoints. Internal endpoints require service authentication and are direct-service only.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "notificationUrl",
+      "value": "http://localhost:8087"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "tenantId",
+      "value": "1"
+    },
+    {
+      "key": "notificationId",
+      "value": "1"
+    },
+    {
+      "key": "recipientId",
+      "value": ""
+    },
+    {
+      "key": "deviceId",
+      "value": "postman-device-001"
+    },
+    {
+      "key": "firebaseToken",
+      "value": ""
+    },
+    {
+      "key": "internalServiceKey",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Notification inbox",
+      "item": [
+        {
+          "name": "Create notification",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{notificationUrl}}/api/notifications",
+            "description": "Requires NOTIFICATION_CONFIGURE through Identity. Creates persistent notification/delivery data for validated recipient IDs.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tenantId\": \"{{tenantId}}\",\n  \"title\": \"Postman notification\",\n  \"content\": \"Notification API verification sample\",\n  \"notificationType\": \"SYSTEM\",\n  \"priority\": \"LOW\",\n  \"source\": \"POSTMAN\",\n  \"sourceEventId\": \"postman-event-001\",\n  \"recipientIds\": [\n    \"{{recipientId}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 expected', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List notifications",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{notificationUrl}}/api/notifications?tenantId={{tenantId}}&page=0&size=20&sortDirection=DESC",
+            "description": "Requires NOTIFICATION_READ; user inbox or service principal tenant scope. Read rate limit applies."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get notification",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{notificationUrl}}/api/notifications/{{notificationId}}?tenantId={{tenantId}}",
+            "description": "Requires NOTIFICATION_READ. User caller sees only their recipient notification."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mark notification read",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{notificationUrl}}/api/notifications/{{notificationId}}/read?tenantId={{tenantId}}",
+            "description": "Requires user principal with NOTIFICATION_READ; changes recipient read state."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mark notifications read",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{notificationUrl}}/api/notifications/read?tenantId={{tenantId}}",
+            "description": "Requires user principal with NOTIFICATION_READ; marks supplied recipient notifications read.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notificationIds\": [\n    1\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get unread count",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{notificationUrl}}/api/notifications/unread-count?tenantId={{tenantId}}",
+            "description": "Requires user principal with NOTIFICATION_READ. Read rate limit applies."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - Device token registration",
+      "item": [
+        {
+          "name": "Register device token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{notificationUrl}}/api/notification-device-tokens",
+            "description": "Requires user Bearer token and NOTIFICATION_READ. Registers FCM token for current user; never share real FCM tokens.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tenantId\": \"{{tenantId}}\",\n  \"deviceId\": \"postman-device-001\",\n  \"firebaseToken\": \"{{firebaseToken}}\",\n  \"platform\": \"WEB\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 expected', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get device registration",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{notificationUrl}}/api/notification-device-tokens/{{deviceId}}?tenantId={{tenantId}}",
+            "description": "Requires user principal; returns current user?s device registration."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Revoke device registration",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{notificationUrl}}/api/notification-device-tokens/{{deviceId}}?tenantId={{tenantId}}",
+            "description": "Requires user principal. Revokes current user?s device registration."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 - Internal event receivers",
+      "item": [
+        {
+          "name": "Accept machine alert event",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Internal-Service-Key",
+                "value": "{{internalServiceKey}}"
+              }
+            ],
+            "url": "{{notificationUrl}}/internal/events/machine-alerts",
+            "description": "Direct internal endpoint, not Gateway-routed. Requires X-Internal-Service-Key; creates notification events when accepted.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventVersion\": 1,\n  \"eventId\": \"postman-machine-alert-001\",\n  \"alertId\": 1,\n  \"tenantId\": \"{{tenantId}}\",\n  \"machineId\": 1,\n  \"locationId\": \"1\",\n  \"alertType\": \"MACHINE_OFFLINE\",\n  \"severity\": \"HIGH\",\n  \"status\": \"OPEN\",\n  \"occurredAt\": \"2027-01-01T10:00:00Z\",\n  \"source\": \"machine-service\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 202 expected', function () { pm.response.to.have.status(202); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Accept Alertmanager webhook",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{internalServiceKey}}"
+              }
+            ],
+            "url": "{{notificationUrl}}/internal/events/prometheus-alerts",
+            "description": "Direct internal endpoint, not Gateway-routed. Requires Authorization: Bearer <configured notification service key>. May process multiple alert events.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": \"4\",\n  \"status\": \"firing\",\n  \"receiver\": \"postman\",\n  \"groupKey\": \"{}\",\n  \"groupLabels\": {},\n  \"commonLabels\": {},\n  \"commonAnnotations\": {},\n  \"externalURL\": \"\",\n  \"alerts\": [\n    {\n      \"status\": \"firing\",\n      \"labels\": {\n        \"alertname\": \"PostmanTest\"\n      },\n      \"annotations\": {\n        \"summary\": \"Postman webhook test\"\n      },\n      \"startsAt\": \"2027-01-01T10:00:00Z\",\n      \"endsAt\": \"\",\n      \"generatorURL\": \"\",\n      \"fingerprint\": \"postman-alert-fingerprint\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "System health",
+      "item": [
+        {
+          "name": "Actuator health",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{notificationUrl}}/actuator/health",
+            "description": "Read-only Spring Boot Actuator health probe; the endpoint is exposed by this service application.yml."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Health response is JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.have.property('status'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Actuator liveness",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{notificationUrl}}/actuator/health/liveness",
+            "description": "Read-only Spring Boot Actuator health probe; the endpoint is exposed by this service application.yml."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Health response is JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.have.property('status'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Actuator readiness",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{notificationUrl}}/actuator/health/readiness",
+            "description": "Read-only Spring Boot Actuator health probe; the endpoint is exposed by this service application.yml."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Health response is JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.have.property('status'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

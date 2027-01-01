@@ -34,12 +34,12 @@ public class BottleMovement {
 
     @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(
-            name = "bottle_id",
-            insertable = false,
-            updatable = false,
-            foreignKey = @ForeignKey(name = "fk_bottle_movements_bottle")
-    )
+    @JoinColumns(value = {
+            @JoinColumn(name = "tenant_id", referencedColumnName = "tenant_id",
+                    insertable = false, updatable = false),
+            @JoinColumn(name = "bottle_id", referencedColumnName = "id",
+                    insertable = false, updatable = false)
+    }, foreignKey = @ForeignKey(name = "fk_bottle_movements_tenant_bottle"))
     private Bottle bottle;
 
     @Enumerated(EnumType.STRING)
