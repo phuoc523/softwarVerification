@@ -1,0 +1,758 @@
+{
+  "info": {
+    "name": "ScentStation Order Service",
+    "description": "Order, QR payment, trial confirmation, callback and transaction review APIs. Public mock-payment routes are explicitly unauthenticated; protected APIs inherit Bearer auth.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "orderUrl",
+      "value": "http://localhost:8083"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "orderId",
+      "value": "1"
+    },
+    {
+      "key": "paymentReference",
+      "value": "ENTER_EXISTING_PAYMENT_REFERENCE"
+    },
+    {
+      "key": "sessionId",
+      "value": "ENTER_EXISTING_SESSION_ID"
+    },
+    {
+      "key": "paymentCallbackToken",
+      "value": ""
+    },
+    {
+      "key": "tenantId",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Orders",
+      "item": [
+        {
+          "name": "Create order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{orderUrl}}/api/v1/orders",
+            "description": "Requires KIOSK_ORDER and matching authenticated customer/tenant. Creates a persistent pending order; product/machine snapshots are validated.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": 9207,\n  \"tenantId\": \"{{tenantId}}\",\n  \"machineId\": \"9101\",\n  \"slotId\": \"91001\",\n  \"items\": [\n    {\n      \"productId\": 91001,\n      \"productName\": \"ScentStation Signature No. 01\",\n      \"unitPrice\": 45000.0,\n      \"quantity\": 1\n    }\n  ],\n  \"orderType\": \"TRIAL\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 expected', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List readable orders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{orderUrl}}/api/v1/orders",
+            "description": "Requires ORDER_READ, or KIOSK_ORDER for the caller?s own orders."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Order status metadata",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{orderUrl}}/api/v1/orders/metadata/statuses",
+            "description": "Returns supported order status metadata; requires an authenticated principal."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get order",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{orderUrl}}/api/v1/orders/{{orderId}}",
+            "description": "Requires tenant/customer-scoped read access."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get order status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{orderUrl}}/api/v1/orders/{{orderId}}/status",
+            "description": "Requires tenant/customer-scoped read access."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get dispensing result",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{orderUrl}}/api/v1/orders/{{orderId}}/dispensing",
+            "description": "Read-only; checks existing command status and does not create another dispense command."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update order status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{orderUrl}}/api/v1/orders/{{orderId}}/status",
+            "description": "Requires ORDER_REVIEW. Only valid transitions allowed; service-controlled statuses cannot be set here.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CANCELLED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - Payments",
+      "item": [
+        {
+          "name": "Create or retrieve QR payment",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{orderUrl}}/api/v1/orders/{{orderId}}/payments/qr",
+            "description": "Requires readable order. Repeated call returns the existing payment; payment is persistent."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get payment",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{orderUrl}}/api/v1/payments/{{paymentReference}}",
+            "description": "Requires readable payment access."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List readable payments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{orderUrl}}/api/v1/payments",
+            "description": "Requires a verified principal with payment read scope."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Simulate successful payment",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{orderUrl}}/api/v1/payments/{{paymentReference}}/simulate",
+            "description": "Development/demo only; requires ORDER_REVIEW and marks eligible payment PAID. Mutates order/payment state."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Public payment details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{orderUrl}}/api/v1/payments/public/{{paymentReference}}",
+            "description": "Public read-only mock payment page endpoint. No Bearer token.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Public payment lookup",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{orderUrl}}/api/v1/payments/public/lookup",
+            "description": "Public read-only lookup using paymentReference from QR.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paymentReference\": \"{{paymentReference}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Public payment confirm by reference",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{orderUrl}}/api/v1/payments/public/{{paymentReference}}/confirm",
+            "description": "Public mock-payment confirmation; callback validation remains enforced. Mutates payment/order.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"postman-public-event-001\",\n  \"reference\": \"{{paymentReference}}\",\n  \"orderId\": 1,\n  \"amount\": 45000.0,\n  \"currency\": \"VND\",\n  \"status\": \"PAID\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Public payment confirm from body",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{orderUrl}}/api/v1/payments/public/confirm",
+            "description": "Public mock-payment confirmation with reference in body; validated callback and payment details required.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"postman-public-event-002\",\n  \"reference\": \"{{paymentReference}}\",\n  \"orderId\": 1,\n  \"amount\": 45000.0,\n  \"currency\": \"VND\",\n  \"status\": \"PAID\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Payment provider callback",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Payment-Callback-Token",
+                "value": "{{paymentCallbackToken}}"
+              }
+            ],
+            "url": "{{orderUrl}}/api/v1/payments/callback",
+            "description": "Requires X-Payment-Callback-Token. Replays are idempotent only for matching eventId/payload. Mutates payment/order.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"postman-provider-event-001\",\n  \"reference\": \"{{paymentReference}}\",\n  \"orderId\": 1,\n  \"amount\": 45000.0,\n  \"currency\": \"VND\",\n  \"status\": \"PAID\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 - Trial confirmation",
+      "item": [
+        {
+          "name": "Create trial confirmation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{orderUrl}}/api/v1/orders/trial-confirmations",
+            "description": "Authenticated kiosk flow. Creates a confirmation session.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"machineId\": \"9101\",\n  \"slotId\": \"91001\",\n  \"productId\": 91001,\n  \"productName\": \"ScentStation Signature No. 01\",\n  \"unitPrice\": 45000.0,\n  \"currency\": \"VND\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 expected', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get kiosk trial confirmation",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{orderUrl}}/api/v1/orders/trial-confirmations/{{sessionId}}",
+            "description": "Requires authenticated principal."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get public trial confirmation",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{orderUrl}}/api/v1/payments/public/trial-confirmations/{{sessionId}}",
+            "description": "Public session read.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Respond to public trial confirmation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{orderUrl}}/api/v1/payments/public/trial-confirmations/{{sessionId}}/respond",
+            "description": "Accepts or declines a trial confirmation session.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accepted\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 - Transaction review",
+      "item": [
+        {
+          "name": "List payment reviews",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{orderUrl}}/api/v1/payments/reviews",
+            "description": "Requires ORDER_REVIEW."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get payment review",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{orderUrl}}/api/v1/payments/reviews/{{paymentReference}}",
+            "description": "Requires ORDER_REVIEW."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Resolve payment review",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{orderUrl}}/api/v1/payments/reviews/{{paymentReference}}/resolve",
+            "description": "Requires ORDER_REVIEW; marks an existing review resolved."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reconcile provider payments",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{orderUrl}}/api/v1/payments/reconciliation",
+            "description": "Requires ORDER_REVIEW. Reconciliation can open persisted review cases.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"payments\": [\n    {\n      \"reference\": \"{{paymentReference}}\",\n      \"orderId\": 1,\n      \"amount\": 45000.0,\n      \"currency\": \"VND\",\n      \"status\": \"PENDING\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "System health",
+      "item": [
+        {
+          "name": "Actuator health",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{orderUrl}}/actuator/health",
+            "description": "Read-only Spring Boot Actuator health probe; the endpoint is exposed by this service application.yml."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Health response is JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.have.property('status'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

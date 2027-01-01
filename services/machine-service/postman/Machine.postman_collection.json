@@ -1,0 +1,1266 @@
+{
+  "info": {
+    "name": "ScentStation Machine Service",
+    "description": "Machine, slot, location, alert, telemetry, dispensing, and internal Order integration APIs. Protected requests inherit Bearer auth; internal service endpoints use X-Internal-Service-Key and are marked.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "machineUrl",
+      "value": "http://localhost:8084"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "tenantId",
+      "value": "1"
+    },
+    {
+      "key": "machineId",
+      "value": "1"
+    },
+    {
+      "key": "slotId",
+      "value": "1"
+    },
+    {
+      "key": "locationId",
+      "value": "POSTMAN-LOC-1"
+    },
+    {
+      "key": "userId",
+      "value": "1"
+    },
+    {
+      "key": "alertId",
+      "value": "1"
+    },
+    {
+      "key": "orderId",
+      "value": "1"
+    },
+    {
+      "key": "paymentReference",
+      "value": "ENTER_EXISTING_PAYMENT_REFERENCE"
+    },
+    {
+      "key": "commandId",
+      "value": "postman-command-001"
+    },
+    {
+      "key": "internalServiceKey",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Machines",
+      "item": [
+        {
+          "name": "Register machine",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{machineUrl}}/api/machines",
+            "description": "Requires MACHINE_CONFIGURE and authorized tenant/location. Creates a persistent machine.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serialNumber\": \"POSTMAN-MACHINE-001\",\n  \"deviceIdentity\": \"postman-machine-001\",\n  \"tenantId\": \"{{tenantId}}\",\n  \"locationId\": \"{{locationId}}\",\n  \"name\": \"Postman Demo Machine\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 expected', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List machines",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{machineUrl}}/api/machines?tenantId={{tenantId}}",
+            "description": "Requires MACHINE_READ; platform callers must specify tenantId."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get machine",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{machineUrl}}/api/machines/{{machineId}}",
+            "description": "Requires MACHINE_READ and machine scope."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update machine",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{machineUrl}}/api/machines/{{machineId}}",
+            "description": "Requires MACHINE_CONFIGURE. Persistent configuration update.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tenantId\": \"{{tenantId}}\",\n  \"locationId\": \"{{locationId}}\",\n  \"name\": \"Postman Demo Machine\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete machine",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{machineUrl}}/api/machines/{{machineId}}",
+            "description": "Requires MACHINE_CONFIGURE. Deletes the selected machine; verify resource ID before sending."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204 expected', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update device registration status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{machineUrl}}/api/machines/{{machineId}}/device-registration-status",
+            "description": "Requires MACHINE_CONFIGURE; revocation requires DEVICE_ACCESS_REVOKE. Changes device registration.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ACTIVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update operational status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{machineUrl}}/api/machines/{{machineId}}/operational-status",
+            "description": "Requires MACHINE_CONTROL. Changes machine operational status.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"OFFLINE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Control machine",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{machineUrl}}/api/machines/{{machineId}}/control",
+            "description": "Requires MACHINE_CONTROL; ENTER_MAINTENANCE also requires MACHINE_MAINTENANCE_CONTROL. Can enable, disable or enter maintenance.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"DISABLE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Complete maintenance",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{machineUrl}}/api/machines/{{machineId}}/maintenance-completion",
+            "description": "Requires MAINTENANCE_MANAGE. Records checklist/test completion.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"checklistItems\": [\n    \"HARDWARE_INSPECTION\",\n    \"CLEANING\",\n    \"CALIBRATION_CHECK\"\n  ],\n  \"postMaintenanceTestPassed\": true,\n  \"actorId\": \"postman-actor\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update operating hours",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{machineUrl}}/api/machines/{{machineId}}/operating-hours",
+            "description": "Requires MACHINE_CONFIGURE.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"startTime\": \"09:00\",\n  \"endTime\": \"21:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get machine availability",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{machineUrl}}/api/machines/{{machineId}}/availability",
+            "description": "Requires MACHINE_READ."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get machine history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{machineUrl}}/api/machines/{{machineId}}/history",
+            "description": "Requires MAINTENANCE_READ."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - Slots",
+      "item": [
+        {
+          "name": "Create slot",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{machineUrl}}/api/machines/{{machineId}}/slots",
+            "description": "Requires MACHINE_CONFIGURE. Creates slot configuration.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"slotNumber\": 1,\n  \"slotCode\": \"POSTMAN-SLOT-1\",\n  \"productId\": \"1\",\n  \"cartridgeId\": \"1\",\n  \"enabled\": true,\n  \"stockThreshold\": 20,\n  \"calibratedSprayDurationMs\": 1000,\n  \"doseMl\": 0.1,\n  \"price\": 45000.0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 expected', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List machine slots",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{machineUrl}}/api/machines/{{machineId}}/slots",
+            "description": "Requires MACHINE_READ."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get slot",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{machineUrl}}/api/machines/{{machineId}}/slots/{{slotId}}",
+            "description": "Requires MACHINE_READ."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update slot",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{machineUrl}}/api/machines/{{machineId}}/slots/{{slotId}}",
+            "description": "Requires MACHINE_CONFIGURE. Updates slot configuration.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": \"1\",\n  \"cartridgeId\": \"1\",\n  \"enabled\": true,\n  \"stockThreshold\": 20,\n  \"calibratedSprayDurationMs\": 1000,\n  \"doseMl\": 0.1,\n  \"price\": 45000.0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Set slot enabled",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{machineUrl}}/api/machines/{{machineId}}/slots/{{slotId}}/enabled",
+            "description": "Requires MACHINE_CONFIGURE.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enabled\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update slot reported status",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{machineUrl}}/api/machines/{{machineId}}/slots/{{slotId}}/status?status=AVAILABLE",
+            "description": "Requires MACHINE_CONFIGURE; query status is SlotStatus enum."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 - Locations",
+      "item": [
+        {
+          "name": "Create location",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{machineUrl}}/api/locations",
+            "description": "Requires MACHINE_CONFIGURE and tenant authorization. Creates a location.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"locationId\": \"POSTMAN-LOC-1\",\n  \"tenantId\": \"{{tenantId}}\",\n  \"name\": \"Postman Demo Location\",\n  \"address\": \"Demo address\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 expected', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List locations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{machineUrl}}/api/locations?tenantId={{tenantId}}",
+            "description": "Requires MACHINE_READ."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get location",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{machineUrl}}/api/locations/{{locationId}}",
+            "description": "Requires MACHINE_READ and location scope."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Set location active",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{machineUrl}}/api/locations/{{locationId}}/active?active=true",
+            "description": "Requires MACHINE_CONFIGURE. Changes active state."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update location",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{machineUrl}}/api/locations/{{locationId}}",
+            "description": "Requires MACHINE_CONFIGURE. Persistent location update.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"locationId\": \"{{locationId}}\",\n  \"tenantId\": \"{{tenantId}}\",\n  \"name\": \"Postman Demo Location\",\n  \"address\": \"Demo address\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 - Alerts",
+      "item": [
+        {
+          "name": "List alerts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{machineUrl}}/api/alerts?tenantId={{tenantId}}&status=OPEN&severity=HIGH",
+            "description": "Requires ALERT_READ and a brand tenant. Optional status/severity filters."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get alert",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{machineUrl}}/api/alerts/{{alertId}}?tenantId={{tenantId}}",
+            "description": "Requires ALERT_READ."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Acknowledge alert",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{machineUrl}}/api/alerts/{{alertId}}/acknowledge?tenantId={{tenantId}}",
+            "description": "Requires permitted alert scope; persistent state transition.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"actorId\": \"postman-actor\",\n  \"assigneeId\": \"\",\n  \"notes\": \"Acknowledged for investigation\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Assign alert",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{machineUrl}}/api/alerts/{{alertId}}/assign?tenantId={{tenantId}}",
+            "description": "Requires ALERT_MANAGE. Assigns an alert.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"actorId\": \"postman-actor\",\n  \"assigneeId\": \"{{userId}}\",\n  \"notes\": \"Assigned for investigation\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Resolve alert",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{machineUrl}}/api/alerts/{{alertId}}/resolve?tenantId={{tenantId}}",
+            "description": "Requires alert action permission; resolves alert.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"actorId\": \"postman-actor\",\n  \"assigneeId\": \"\",\n  \"notes\": \"Resolved after verification\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reopen alert",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{machineUrl}}/api/alerts/{{alertId}}/reopen?tenantId={{tenantId}}",
+            "description": "Requires ALERT_MANAGE. Reopens an alert.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"actorId\": \"postman-actor\",\n  \"assigneeId\": \"\",\n  \"notes\": \"Reopened for follow-up\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Integration low-stock alert",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Internal-Service-Key",
+                "value": "{{internalServiceKey}}"
+              }
+            ],
+            "url": "{{machineUrl}}/api/alerts/integration/low-stock",
+            "description": "Internal service integration; requires X-Internal-Service-Key. Creates/updates a machine alert.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"postman-low-stock-001\",\n  \"tenantId\": \"{{tenantId}}\",\n  \"machineId\": 1,\n  \"slotId\": 1,\n  \"summary\": \"Low stock integration test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 expected', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Resolve integration low-stock alert",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Internal-Service-Key",
+                "value": "{{internalServiceKey}}"
+              }
+            ],
+            "url": "{{machineUrl}}/api/alerts/integration/low-stock/resolve",
+            "description": "Internal service integration; requires X-Internal-Service-Key. Resolves matching low-stock alert.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"postman-low-stock-001\",\n  \"tenantId\": \"{{tenantId}}\",\n  \"machineId\": 1,\n  \"slotId\": 1,\n  \"summary\": \"Low stock integration test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204 expected', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 - Telemetry and device events",
+      "item": [
+        {
+          "name": "Latest machine telemetry",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{machineUrl}}/api/machines/{{machineId}}/telemetry",
+            "description": "Requires MACHINE_READ."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Machine device events",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{machineUrl}}/api/machines/{{machineId}}/events",
+            "description": "Requires MACHINE_READ."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 - Dispense commands (internal service key)",
+      "item": [
+        {
+          "name": "Create dispense command",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Internal-Service-Key",
+                "value": "{{internalServiceKey}}"
+              }
+            ],
+            "url": "{{machineUrl}}/api/machines/dispense-commands",
+            "description": "Order/service integration; requires X-Internal-Service-Key. Creates a persistent dispense command; commandId is idempotent.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tenantId\": \"{{tenantId}}\",\n  \"orderId\": \"{{orderId}}\",\n  \"paymentReference\": \"{{paymentReference}}\",\n  \"machineId\": \"{{machineId}}\",\n  \"slotId\": \"{{slotId}}\",\n  \"commandId\": \"{{commandId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 202 expected', function () { pm.response.to.have.status(202); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get dispense command",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Internal-Service-Key",
+                "value": "{{internalServiceKey}}"
+              }
+            ],
+            "url": "{{machineUrl}}/api/machines/dispense-commands/{{commandId}}?tenantId={{tenantId}}",
+            "description": "Internal service integration; requires X-Internal-Service-Key.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List dispense commands for reporting",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Internal-Service-Key",
+                "value": "{{internalServiceKey}}"
+              }
+            ],
+            "url": "{{machineUrl}}/api/machines/dispense-commands?tenantId={{tenantId}}",
+            "description": "Internal service integration; requires X-Internal-Service-Key.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "07 - Internal Order/Machine APIs",
+      "item": [
+        {
+          "name": "Get Order machine slot snapshot",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Internal-Service-Key",
+                "value": "{{internalServiceKey}}"
+              }
+            ],
+            "url": "{{machineUrl}}/internal/machines/{{machineId}}/slots/{{slotId}}?tenantId={{tenantId}}",
+            "description": "Direct internal endpoint; not routed through Gateway. Requires X-Internal-Service-Key.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Set internal slot enabled state",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Internal-Service-Key",
+                "value": "{{internalServiceKey}}"
+              }
+            ],
+            "url": "{{machineUrl}}/internal/machines/{{machineId}}/slots/{{slotId}}/enabled",
+            "description": "Direct internal endpoint; not routed through Gateway. Requires X-Internal-Service-Key.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enabled\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "System health",
+      "item": [
+        {
+          "name": "Actuator health",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{machineUrl}}/actuator/health",
+            "description": "Read-only Spring Boot Actuator health probe; the endpoint is exposed by this service application.yml."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Health response is JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.have.property('status'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,525 @@
+{
+  "info": {
+    "name": "ScentStation Catalog Service",
+    "description": "Product, campaign, effective-price, machine availability and private Order integration endpoints. Authorization uses the verified Identity Bearer principal.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "catalogUrl",
+      "value": "http://localhost:8082"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "tenantId",
+      "value": "1"
+    },
+    {
+      "key": "productId",
+      "value": "1"
+    },
+    {
+      "key": "campaignId",
+      "value": "1"
+    },
+    {
+      "key": "machineId",
+      "value": "1"
+    },
+    {
+      "key": "internalServiceKey",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Products",
+      "item": [
+        {
+          "name": "Create product",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{catalogUrl}}/api/products",
+            "description": "Creates a tenant product. Persistent catalog write.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tenantId\": 1,\n  \"name\": \"ScentStation Signature No. 01\",\n  \"description\": \"Citrus and cedar fragrance\",\n  \"fragranceNotes\": \"Bergamot, cedar\",\n  \"imageUrl\": \"\",\n  \"defaultPrice\": 45000.0,\n  \"available\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 expected', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List products",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{catalogUrl}}/api/products?tenantId={{tenantId}}",
+            "description": "Lists products for the verified tenant; platform callers should specify a target tenant."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get product",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{catalogUrl}}/api/products/{{productId}}",
+            "description": "Gets a product by ID."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search products",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{catalogUrl}}/api/products/search?tenantId={{tenantId}}&keyword=signature&available=true&minPrice=0&maxPrice=100000",
+            "description": "Search filters from ProductSearchCriteria: tenantId, keyword, available, minPrice, maxPrice."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update product",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{catalogUrl}}/api/products/{{productId}}",
+            "description": "Replaces product fields; tenant is derived from verified caller.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"ScentStation Signature No. 01\",\n  \"description\": \"Citrus and cedar fragrance\",\n  \"fragranceNotes\": \"Bergamot, cedar\",\n  \"imageUrl\": \"\",\n  \"defaultPrice\": 45000.0,\n  \"available\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update product availability",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{catalogUrl}}/api/products/{{productId}}/availability",
+            "description": "Changes catalog availability.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"available\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update product price",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{catalogUrl}}/api/products/{{productId}}/price",
+            "description": "Changes default product price, not Machine slot selling price.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"defaultPrice\": 45000.0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - Campaigns and effective pricing",
+      "item": [
+        {
+          "name": "Create campaign",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{catalogUrl}}/api/campaigns",
+            "description": "Creates a persistent campaign for a tenant/product.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tenantId\": 1,\n  \"productId\": 1,\n  \"name\": \"Postman seasonal promotion\",\n  \"discountType\": \"PERCENTAGE\",\n  \"discountValue\": 10,\n  \"startAt\": \"2027-01-01T00:00:00\",\n  \"endAt\": \"2027-01-31T23:59:59\",\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 expected', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List campaigns",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{catalogUrl}}/api/campaigns?tenantId={{tenantId}}",
+            "description": "Lists tenant campaigns."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get campaign",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{catalogUrl}}/api/campaigns/{{campaignId}}?tenantId={{tenantId}}",
+            "description": "Gets campaign by ID and tenant."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Campaigns for product",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{catalogUrl}}/api/campaigns/products/{{productId}}?tenantId={{tenantId}}",
+            "description": "Lists campaigns for the specified product and tenant."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update campaign",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{catalogUrl}}/api/campaigns/{{campaignId}}?tenantId={{tenantId}}",
+            "description": "Updates campaign details. Persistent write.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": 1,\n  \"name\": \"Postman seasonal promotion\",\n  \"discountType\": \"PERCENTAGE\",\n  \"discountValue\": 10,\n  \"startAt\": \"2027-01-01T00:00:00\",\n  \"endAt\": \"2027-01-31T23:59:59\",\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete campaign",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{catalogUrl}}/api/campaigns/{{campaignId}}?tenantId={{tenantId}}",
+            "description": "Deletes a campaign permanently for this tenant. Verify target before sending."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204 expected', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Effective promotional price",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{catalogUrl}}/api/pricing/products/{{productId}}?tenantId={{tenantId}}",
+            "description": "Returns effective price for a product and tenant."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Machine/product availability",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{catalogUrl}}/api/catalog/availability/machines/{{machineId}}/products/{{productId}}?tenantId={{tenantId}}",
+            "description": "Queries Catalog/Machine integration for product availability."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 - Internal order integration",
+      "item": [
+        {
+          "name": "Order product snapshot",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Internal-Service-Key",
+                "value": "{{internalServiceKey}}"
+              }
+            ],
+            "url": "{{catalogUrl}}/internal/catalog/order-products/{{productId}}?tenantId={{tenantId}}",
+            "description": "Internal direct-call endpoint; not Gateway-routed. Requires X-Internal-Service-Key.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is valid JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.not.equal(undefined); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "System health",
+      "item": [
+        {
+          "name": "Actuator health",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{catalogUrl}}/actuator/health",
+            "description": "Read-only Spring Boot Actuator health probe; the endpoint is exposed by this service application.yml."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 expected', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Health response is JSON', function () { pm.response.to.be.json; pm.expect(pm.response.json()).to.have.property('status'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

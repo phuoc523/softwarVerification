@@ -4,6 +4,7 @@ import com.scentstation.integration.identity.dto.IdentityPrincipal;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.Set;
+import java.util.concurrent.CancellationException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -50,6 +51,8 @@ public class IdentityIntrospectionClient {
                 throw status(HttpStatus.SERVICE_UNAVAILABLE, "Identity verification unavailable");
             }
             throw status(HttpStatus.BAD_GATEWAY, "Invalid Identity response");
+        } catch (CancellationException exception) {
+            throw status(HttpStatus.SERVICE_UNAVAILABLE, "Identity verification unavailable");
         } catch (ResourceAccessException exception) {
             throw status(HttpStatus.SERVICE_UNAVAILABLE, "Identity verification unavailable");
         } catch (RestClientException exception) {

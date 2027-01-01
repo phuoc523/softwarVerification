@@ -14,7 +14,8 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "inventory_batches", uniqueConstraints = {
-    @UniqueConstraint(name = "uk_inventory_batch_tenant_code", columnNames = {"tenant_id", "batch_code"})
+    @UniqueConstraint(name = "uk_inventory_batch_tenant_code", columnNames = {"tenant_id", "batch_code"}),
+    @UniqueConstraint(name = "uk_inventory_batch_id_tenant", columnNames = {"id", "tenant_id"})
         }
     )
 @Getter

@@ -29,15 +29,10 @@ class OperationMySqlIntegrationTest {
             "bottle_installations",
             "dispense_consumptions",
             "bottle_movements",
-            "inventory_adjustments",
-            "inventory_audit_events",
             "maintenance_tickets",
-            "maintenance_assignment_history",
             "maintenance_checklist_items",
             "maintenance_repair_logs",
-            "post_maintenance_tests",
-            "maintenance_alert_links",
-            "maintenance_audit_events"
+            "post_maintenance_tests"
     );
 
     @Container
@@ -86,29 +81,13 @@ class OperationMySqlIntegrationTest {
                 VALUES (?, ?, 'INSTALL', 1001, 1002, 10.000, 10.000, 1003, 'test', CURRENT_TIMESTAMP(6))
                 """, 100L, bottleId);
         jdbc.update("""
-                INSERT INTO inventory_adjustments
-                    (tenant_id, bottle_id, quantity_before, quantity_after, actor_id, reason, created_at)
-                VALUES (?, ?, 10.000, 9.000, 1003, 'test', CURRENT_TIMESTAMP(6))
+                INSERT INTO bottle_movements
+                    (tenant_id, bottle_id, movement_type, quantity_before, quantity_after,
+                     actor_id, reason, created_at)
+                VALUES (?, ?, 'ADJUSTMENT', 10.000, 9.000, 1003, 'test', CURRENT_TIMESTAMP(6))
                 """, 100L, bottleId);
-        jdbc.update("""
-                INSERT INTO sensor_reconciliations
-                    (tenant_id, sensor_event_id, bottle_id, machine_id, slot_id, estimated_remaining_sprays,
-                     predicted_quantity, sensor_quantity, discrepancy, status, low_stock, measured_at, processed_at)
-                VALUES (?, 'ALL-SENSOR', ?, 1001, 1002, 90, 9.000, 9.000, 0.000,
-                        'NORMAL', FALSE, CURRENT_TIMESTAMP(6), CURRENT_TIMESTAMP(6))
-                """, 100L, bottleId);
-        jdbc.update("""
-                INSERT INTO inventory_audit_events
-                    (tenant_id, actor_id, action, entity_type, entity_id, created_at)
-                VALUES (?, 1003, 'BATCH_CREATED', 'BATCH', ?, CURRENT_TIMESTAMP(6))
-                """, 100L, batchId);
 
-        long ticketId = insertTicket(100L, bottleId, "ALL-TICKET");
-        jdbc.update("""
-                INSERT INTO maintenance_assignment_history
-                    (tenant_id, ticket_id, technician_actor_id, performed_by_actor_id, event_type, created_at)
-                VALUES (?, ?, 1004, 1003, 'ASSIGNED', CURRENT_TIMESTAMP(6))
-                """, 100L, ticketId);
+        long ticketId = insertTicket(100L, "ALL-TICKET");
         jdbc.update("""
                 INSERT INTO maintenance_checklist_items
                     (tenant_id, ticket_id, item_name, required_item, completed, created_at)
@@ -117,16 +96,10 @@ class OperationMySqlIntegrationTest {
         jdbc.update("""
                 INSERT INTO maintenance_repair_logs
                     (tenant_id, ticket_id, diagnosed_by_actor_id, diagnostic_result, corrective_action,
-                     cost, repair_result, created_at)
-                VALUES (?, ?, 1004, 'diagnosed', 'repaired', 10.00, 'SUCCESS', CURRENT_TIMESTAMP(6))
+                     repair_result, created_at)
+                VALUES (?, ?, 1004, 'diagnosed', 'repaired', 'SUCCESS', CURRENT_TIMESTAMP(6))
                 """, 100L, ticketId);
         insertPostTest(100L, ticketId, "ALL-EXTERNAL-TEST");
-        insertAlert(100L, ticketId, "ALL-ALERT");
-        jdbc.update("""
-                INSERT INTO maintenance_audit_events
-                    (tenant_id, action, entity_type, entity_id, actor_id, ticket_id, machine_id, source, created_at)
-                VALUES (?, 'TICKET_CREATED', 'TICKET', ?, 1003, ?, 1001, 'MAINTENANCE', CURRENT_TIMESTAMP(6))
-                """, 100L, ticketId, ticketId);
 
         for (String table : OPERATION_TABLES) {
             assertTrue(jdbc.queryForObject("SELECT COUNT(*) FROM " + table, Long.class) > 0, table);
@@ -143,14 +116,14 @@ class OperationMySqlIntegrationTest {
                 () -> insertBottle(201L, tenantABatch, "FK-CROSS-BATCH"));
 
         long tenantABottle = insertBottle(200L, tenantABatch, "FK-BOTTLE-A");
-        assertThrows(DataAccessException.class, () -> jdbc.update("""
-                INSERT INTO inventory_adjustments
-                    (tenant_id, bottle_id, quantity_before, quantity_after, actor_id, reason, created_at)
-                VALUES (201, ?, 10.000, 9.000, 999999, 'cross tenant', CURRENT_TIMESTAMP(6))
+        assertThrows(DataIntegrityViolationException.class, () -> jdbc.update("""
+                INSERT INTO bottle_movements
+                    (tenant_id, bottle_id, movement_type, created_at)
+                VALUES (201, ?, 'ADJUSTMENT', CURRENT_TIMESTAMP(6))
                 """, tenantABottle));
 
-        long tenantATicket = insertTicket(200L, null, "FK-TICKET-A");
-        assertThrows(DataAccessException.class, () -> jdbc.update("""
+        long tenantATicket = insertTicket(200L, "FK-TICKET-A");
+        assertThrows(DataIntegrityViolationException.class, () -> jdbc.update("""
                 INSERT INTO maintenance_checklist_items
                     (tenant_id, ticket_id, item_name, required_item, completed, created_at)
                 VALUES (201, ?, 'cross tenant', TRUE, FALSE, CURRENT_TIMESTAMP(6))
@@ -201,24 +174,16 @@ class OperationMySqlIntegrationTest {
         assertThrows(DataIntegrityViolationException.class,
                 () -> insertDispense(400L, bottleId, "UNIQUE-COMMAND"));
 
-        insertReconciliation(400L, bottleId, "UNIQUE-SENSOR");
-        assertThrows(DataIntegrityViolationException.class,
-                () -> insertReconciliation(400L, bottleId, "UNIQUE-SENSOR"));
-
-        long ticketId = insertTicket(400L, bottleId, "UNIQUE-TICKET");
+        long ticketId = insertTicket(400L, "UNIQUE-TICKET");
         insertPostTest(400L, ticketId, null);
         insertPostTest(400L, ticketId, null);
         insertPostTest(400L, ticketId, "UNIQUE-EXTERNAL-TEST");
         assertThrows(DataIntegrityViolationException.class,
                 () -> insertPostTest(400L, ticketId, "UNIQUE-EXTERNAL-TEST"));
-
-        insertAlert(400L, ticketId, "UNIQUE-ALERT");
-        assertThrows(DataIntegrityViolationException.class,
-                () -> insertAlert(400L, ticketId, "UNIQUE-ALERT"));
     }
 
     @Test
-    void databaseRejectsInvalidQuantityAndMoney() {
+    void databaseRejectsNegativeBottleQuantities() {
         long batchId = insertBatch(500L, "CHECK-BATCH");
         assertThrows(DataAccessException.class, () -> jdbc.update("""
                 INSERT INTO bottles
@@ -228,14 +193,13 @@ class OperationMySqlIntegrationTest {
                         'AVAILABLE', CURRENT_TIMESTAMP(6), CURRENT_TIMESTAMP(6))
                 """, batchId));
 
-        long ticketId = insertTicket(500L, null, "CHECK-TICKET");
         assertThrows(DataAccessException.class, () -> jdbc.update("""
-                INSERT INTO maintenance_repair_logs
-                    (tenant_id, ticket_id, diagnosed_by_actor_id, diagnostic_result, corrective_action,
-                     cost, repair_result, created_at)
-                VALUES (500, ?, 999999, 'diagnosed', 'repaired', -0.01,
-                        'SUCCESS', CURRENT_TIMESTAMP(6))
-                """, ticketId));
+                INSERT INTO bottles
+                    (tenant_id, product_id, batch_id, bottle_code, initial_quantity, current_quantity,
+                     status, created_at, updated_at)
+                VALUES (500, 999999, ?, 'CHECK-NEGATIVE-INITIAL', -1.000, 10.000,
+                        'AVAILABLE', CURRENT_TIMESTAMP(6), CURRENT_TIMESTAMP(6))
+                """, batchId));
     }
 
     @Test
@@ -313,24 +277,14 @@ class OperationMySqlIntegrationTest {
                 """, tenantId, commandId, bottleId);
     }
 
-    private void insertReconciliation(long tenantId, long bottleId, String eventId) {
-        jdbc.update("""
-                INSERT INTO sensor_reconciliations
-                    (tenant_id, sensor_event_id, bottle_id, machine_id, slot_id, predicted_quantity,
-                     sensor_quantity, discrepancy, status, low_stock, measured_at, processed_at)
-                VALUES (?, ?, ?, 999999, 999998, 10.000, 10.000, 0.000,
-                        'NORMAL', FALSE, CURRENT_TIMESTAMP(6), CURRENT_TIMESTAMP(6))
-                """, tenantId, eventId, bottleId);
-    }
-
-    private long insertTicket(long tenantId, Long bottleId, String title) {
+    private long insertTicket(long tenantId, String title) {
         jdbc.update("""
                 INSERT INTO maintenance_tickets
-                    (tenant_id, machine_id, bottle_id, title, description, category, severity,
-                     priority, status, reported_by_actor_id, created_at, updated_at, critical)
-                VALUES (?, 900001, ?, ?, 'test', 'GENERAL', 'MODERATE', 'MEDIUM', 'OPEN',
-                        900002, CURRENT_TIMESTAMP(6), CURRENT_TIMESTAMP(6), FALSE)
-                """, tenantId, bottleId, title);
+                    (tenant_id, machine_id, title, description, category, priority, status,
+                     reported_by_actor_id, approved, created_at, updated_at)
+                VALUES (?, 900001, ?, 'test', 'GENERAL', 'MEDIUM', 'OPEN',
+                        900002, FALSE, CURRENT_TIMESTAMP(6), CURRENT_TIMESTAMP(6))
+                """, tenantId, title);
         return jdbc.queryForObject(
                 "SELECT id FROM maintenance_tickets WHERE tenant_id = ? AND title = ?",
                 Long.class, tenantId, title
@@ -346,11 +300,4 @@ class OperationMySqlIntegrationTest {
                 """, tenantId, ticketId, externalId);
     }
 
-    private void insertAlert(long tenantId, long ticketId, String sourceAlertId) {
-        jdbc.update("""
-                INSERT INTO maintenance_alert_links
-                    (tenant_id, source_alert_id, alert_type, ticket_id, machine_id, occurred_at, created_at)
-                VALUES (?, ?, 'CRITICAL', ?, 900001, CURRENT_TIMESTAMP(6), CURRENT_TIMESTAMP(6))
-                """, tenantId, sourceAlertId, ticketId);
-    }
 }

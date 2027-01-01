@@ -40,12 +40,12 @@ public class MaintenanceChecklistItem {
 
     @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(
-            name = "ticket_id",
-            insertable = false,
-            updatable = false,
-            foreignKey = @ForeignKey(name = "fk_maintenance_checklist_ticket")
-    )
+    @JoinColumns(value = {
+            @JoinColumn(name = "tenant_id", referencedColumnName = "tenant_id",
+                    insertable = false, updatable = false),
+            @JoinColumn(name = "ticket_id", referencedColumnName = "id",
+                    insertable = false, updatable = false)
+    }, foreignKey = @ForeignKey(name = "fk_maintenance_checklist_tenant_ticket"))
     private MaintenanceTicket ticket;
 
     @Column(name = "item_name", nullable = false, length = 200)

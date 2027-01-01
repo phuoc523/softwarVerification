@@ -19,6 +19,10 @@ import java.time.LocalDateTime;
                 @UniqueConstraint(
                         name = "uk_maintenance_ticket_tenant_alert",
                         columnNames = {"tenant_id", "source_alert_id"}
+                ),
+                @UniqueConstraint(
+                        name = "uk_maintenance_ticket_id_tenant",
+                        columnNames = {"id", "tenant_id"}
                 )
         },
         indexes = {
